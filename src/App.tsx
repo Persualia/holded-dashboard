@@ -11,6 +11,7 @@ import { AuthProvider, useAuth } from '@/context/AuthProvider';
 import { DatasetProvider, useDatasetCtx } from '@/context/DatasetProvider';
 import { useViewYear, ViewYearProvider } from '@/context/ViewYearProvider';
 import { LoginPage } from '@/features/auth/LoginPage';
+import { AttendanceView } from '@/features/attendance/AttendanceView';
 import { BonusView } from '@/features/bonus/BonusView';
 import { CockpitView } from '@/features/cockpit/CockpitView';
 import { PivotView } from '@/features/pivot/PivotView';
@@ -41,6 +42,7 @@ function Dashboard({ tab, onTabChange }: { tab: string; onTabChange: (tab: strin
             <TabsTrigger value="pivot">Pivote</TabsTrigger>
             <TabsTrigger value="timeline">Timeline</TabsTrigger>
             <TabsTrigger value="simulations">Simulaciones</TabsTrigger>
+            <TabsTrigger value="attendance">Asistencia</TabsTrigger>
             {isAdmin && <TabsTrigger value="bonus">Bonus</TabsTrigger>}
           </TabsList>
           <TabsContent value="cockpit" className="mt-2">
@@ -54,6 +56,9 @@ function Dashboard({ tab, onTabChange }: { tab: string; onTabChange: (tab: strin
           </TabsContent>
           <TabsContent value="simulations" className="mt-2">
             <SimulationsView />
+          </TabsContent>
+          <TabsContent value="attendance" className="mt-2">
+            <AttendanceView />
           </TabsContent>
           {isAdmin && (
             <TabsContent value="bonus" className="mt-2">

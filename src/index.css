@@ -38,6 +38,16 @@
     --ring: #2B7BB1;
 
     --radius: 1rem;
+
+    /* attendance calendar day states, derived from the theme tokens above */
+    --st-ok: color-mix(in srgb, var(--foreground) 5%, transparent);
+    --st-holiday: color-mix(in srgb, var(--foreground) 28%, var(--background));
+    --st-off: var(--success);
+    --st-sick: var(--secondary);
+    --st-warn: var(--accent);
+    --st-bad: var(--destructive);
+    --st-future: transparent;
+    --st-grid: color-mix(in srgb, var(--foreground) 22%, var(--background));
   }
 
   * {

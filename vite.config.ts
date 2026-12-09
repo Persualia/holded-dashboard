@@ -47,6 +47,7 @@ export default defineConfig(({ mode }) => {
     'ADMIN_LOGIN',
     'ADMIN_PASSWORD',
     'AUTH_SECRET',
+    'HOLDED_API_KEY',
   ]) {
     if (env[key] && !process.env[key]) process.env[key] = env[key];
   }
