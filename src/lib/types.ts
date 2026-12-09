@@ -181,6 +181,9 @@ export interface BonusConfig {
   distributePct: number;
   /** Hard cap on the bonus pool. */
   maxDistribute: number;
+  /** Euros subtracted from the data's pre-tax profit before the bonus is worked
+   *  out (amortisations or other items the data doesn't reflect). */
+  profitAdjustment?: number;
   /** Which column the padlock pins: true = euro totals (BonusWorker.lockedTotal)
    *  stay fixed as the pool changes and the weight (%) is derived; false = the
    *  weights are pinned and the totals are derived. */

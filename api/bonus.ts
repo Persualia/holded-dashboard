@@ -16,6 +16,7 @@ interface BonusConfig {
   minNetProfit: number;
   distributePct: number;
   maxDistribute: number;
+  profitAdjustment: number;
   lockTotals: boolean;
   workers: BonusWorker[];
   updatedAt?: number;
@@ -26,6 +27,7 @@ const DEFAULT_CONFIG: BonusConfig = {
   minNetProfit: 10000,
   distributePct: 40,
   maxDistribute: 0,
+  profitAdjustment: 0,
   lockTotals: false,
   workers: [],
 };
@@ -63,6 +65,7 @@ function sanitizeConfig(raw: unknown): BonusConfig {
     minNetProfit: num(obj.minNetProfit, DEFAULT_CONFIG.minNetProfit),
     distributePct: num(obj.distributePct, DEFAULT_CONFIG.distributePct),
     maxDistribute: num(obj.maxDistribute, 0),
+    profitAdjustment: num(obj.profitAdjustment, 0),
     lockTotals: obj.lockTotals === true,
     workers: sanitizeWorkers(obj.workers),
     updatedAt: typeof obj.updatedAt === 'number' ? obj.updatedAt : undefined,

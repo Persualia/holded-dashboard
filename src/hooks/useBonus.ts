@@ -7,6 +7,7 @@ export const DEFAULT_BONUS_CONFIG: BonusConfig = {
   minNetProfit: 10000,
   distributePct: 40,
   maxDistribute: 0,
+  profitAdjustment: 0,
   lockTotals: false,
   workers: [],
 };
