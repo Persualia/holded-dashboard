@@ -66,7 +66,7 @@ export const STATE_LABEL: Record<DayState, string> = {
   ok: 'Correcto',
   holiday: 'Festivo',
   time_off: 'Ausencia pedida',
-  sick: 'Baja médica',
+  sick: 'Baja u hospitalización',
   missing: 'Sin fichar',
   worked_off: 'Trabajado en festivo o ausencia',
   anomaly: 'Fichaje anómalo',
@@ -99,8 +99,9 @@ const SHORT_MINUTES = 300;
 const LONG_MINUTES = 600;
 const WORKED_OFF: Issue[] = ['worked_holiday', 'worked_weekend', 'worked_time_off'];
 
-/** Holded's time-off type for sick leave is "Baixa mèdica (IT)". */
-export const isSickLeave = (type: string) => /\bbaix|\bbaja\b/i.test(type);
+/** Sick leave ("Baixa mèdica (IT)") and leave for a relative's hospitalisation
+ *  ("Permís per hospitalització o malaltia greu de familiar") share a colour. */
+export const isSickLeave = (type: string) => /\bbaix|\bbaja\b|hospitali/i.test(type);
 
 const minutesBetween = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 60000;
 
