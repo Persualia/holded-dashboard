@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Info, Lock, Plus, Trash2, Unlock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -154,7 +154,7 @@ function CascadeRow({
   color,
 }: {
   label: string;
-  hint?: string;
+  hint?: ReactNode;
   value: string;
   total?: boolean;
   color?: string;
@@ -168,7 +168,11 @@ function CascadeRow({
     >
       <div className="min-w-0">
         <span className={cn('text-sm', !total && 'text-muted-foreground')}>{label}</span>
-        {hint ? <span className="ml-2 text-xs text-muted-foreground/80">{hint}</span> : null}
+        {hint ? (
+          <span className="ml-2 inline-flex items-center gap-1 text-xs text-muted-foreground/80">
+            {hint}
+          </span>
+        ) : null}
       </div>
       <span className={cn('shrink-0 tabular-nums', total ? 'text-base' : 'text-sm', color)}>
         {value}
@@ -223,8 +227,18 @@ export function BonusView() {
   // Core derivations. Profit follows the globally active scenario (ds.effective).
   // The workers' share is taken from the profit BEFORE corporate tax; the
   // minimum is what the company must keep AFTER bonus and tax.
+  // The bonus base can be adjusted by hand (amortisations or other items) for
+  // the workers' share only; tax, the minimum and the summary card use the
+  // real profit.
   const netPre = aggEffective?.totals.net ?? 0;
-  const { rawPool, pool, limitedBy, startsAt, fullPctAt } = computeBonusPool(netPre, config);
+  const adjustment = config.profitAdjustment ?? 0;
+  const bonusBase = netPre - adjustment;
+  const adjusted = Math.abs(adjustment) >= 0.005;
+  const { rawPool, pool, limitedBy, startsAt, fullPctAt } = computeBonusPool(
+    netPre,
+    config,
+    bonusBase,
+  );
   const taxRate = config.taxRatePct / 100;
 
   const locked = config.lockTotals ?? false;
@@ -308,8 +322,9 @@ export function BonusView() {
   }
 
   const pctLabel = formatPct(config.distributePct);
+  const baseLabel = adjusted ? 'del beneficio para el bonus' : 'del beneficio antes de impuestos';
   const poolReason: Record<PoolLimit, string> = {
-    percentage: `${pctLabel} del beneficio antes de impuestos.`,
+    percentage: `${pctLabel} ${baseLabel}.`,
     cap: `Limitada por el máximo a repartir. El ${pctLabel} serían ${formatEUR(rawPool)}.`,
     minimum:
       pool > 0
@@ -371,14 +386,28 @@ export function BonusView() {
             <CascadeRow
               label={hasDistribution ? '− Bonus repartido' : '− Bolsa de bonus'}
               hint={
-                limitedBy === 'percentage' ? `${pctLabel} antes de impuestos` : 'limitada'
+                limitedBy === 'percentage'
+                  ? adjusted
+                    ? `${pctLabel} ${baseLabel}`
+                    : `${pctLabel} antes de impuestos`
+                  : 'limitada'
               }
               value={formatEUR(-bonus)}
             />
             <CascadeRow label="Base imponible" value={formatEUR(taxableBase)} total />
             <CascadeRow
               label="− Impuesto de Sociedades"
-              hint={formatPct(config.taxRatePct)}
+              hint={
+                <>
+                  <NumField
+                    value={config.taxRatePct}
+                    onCommit={(n) => update({ taxRatePct: n })}
+                    className="h-7 w-16 px-2 text-xs"
+                    ariaLabel="Impuesto de Sociedades (%)"
+                  />
+                  %
+                </>
+              }
               value={formatEUR(-tax)}
             />
             <CascadeRow
@@ -399,14 +428,69 @@ export function BonusView() {
             <CardDescription>Define cómo se calcula la bolsa a repartir.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <ConfigField
-              label="% para trabajadores (antes de impuestos)"
-              help="Porcentaje del beneficio antes del Impuesto de Sociedades."
-              unit="%"
-              value={config.distributePct}
-              onCommit={(n) => update({ distributePct: n })}
-              className="w-28"
-            />
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">
+                Beneficio para el cálculo del bonus
+              </Label>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {/* Stored as an adjustment against the data, so the figure keeps
+                    following the active scenario. */}
+                <NumField
+                  value={Math.round(bonusBase * 100) / 100}
+                  onCommit={(n) => update({ profitAdjustment: netPre - n })}
+                  className="w-36"
+                  ariaLabel="Beneficio antes de impuestos"
+                />
+                <span className="text-muted-foreground">€</span>
+                {adjusted ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 text-xs"
+                    onClick={() => update({ profitAdjustment: 0 })}
+                  >
+                    Usar el de los datos
+                  </Button>
+                ) : null}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {adjusted
+                  ? `Beneficio real: ${formatEUR(netPre)}. Ajuste: ${formatEUR(-adjustment, { sign: true })} (se mantiene si cambian los datos). Solo afecta al % para trabajadores; el impuesto y el mínimo neto usan el beneficio real.`
+                  : 'Por defecto, el beneficio antes de impuestos. Edítalo para descontar amortizaciones u otros conceptos: solo cambia la base del % para trabajadores.'}
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">
+                Para trabajadores (antes de impuestos)
+              </Label>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <NumField
+                  value={config.distributePct}
+                  onCommit={(n) => update({ distributePct: n })}
+                  className="w-24"
+                  ariaLabel="% para trabajadores"
+                />
+                <span className="text-muted-foreground">%</span>
+                <span className="px-1 text-muted-foreground">≈</span>
+                {/* The percentage stays the source of truth: typing an amount
+                    stores the equivalent % of the current pre-tax profit. */}
+                <NumField
+                  value={Math.round(rawPool * 100) / 100}
+                  onCommit={(n) => {
+                    if (bonusBase > 0) update({ distributePct: (Math.max(0, n) / bonusBase) * 100 });
+                  }}
+                  className="w-32"
+                  ariaLabel="Cantidad para trabajadores"
+                />
+                <span className="text-muted-foreground">€</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Porcentaje del beneficio antes del Impuesto de Sociedades. Puedes indicar el % o
+                la cantidad: el otro se recalcula. Se guarda el %, así que la cantidad sigue al
+                beneficio.
+              </p>
+            </div>
             <ConfigField
               label="Beneficio neto mínimo para la empresa"
               help="Después de bonus e impuestos. La bolsa se reduce lo necesario para garantizarlo."
@@ -420,14 +504,6 @@ export function BonusView() {
               unit="€"
               value={config.maxDistribute}
               onCommit={(n) => update({ maxDistribute: n })}
-            />
-            <ConfigField
-              label="Impuesto de Sociedades"
-              help="Por defecto 23% (pyme pequeña)."
-              unit="%"
-              value={config.taxRatePct}
-              onCommit={(n) => update({ taxRatePct: n })}
-              className="w-20"
             />
 
             <div className="rounded-md border border-input bg-muted/40 p-3">
@@ -578,8 +654,8 @@ export function BonusView() {
                       className={cn('tabular-nums', overPool ? 'text-destructive' : 'text-muted-foreground')}
                     >
                       Repartido: {formatEUR(distributed)} / {formatEUR(pool)}
-                      {netPre > 0
-                        ? ` (${((distributed / netPre) * 100).toFixed(1)}% del beneficio antes de impuestos)`
+                      {bonusBase > 0
+                        ? ` (${((distributed / bonusBase) * 100).toFixed(1)}% del beneficio ${adjusted ? 'para el bonus' : 'antes de impuestos'})`
                         : ''}
                     </span>
                   </div>
